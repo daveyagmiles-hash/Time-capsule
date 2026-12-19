@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Time Capsule</title>
+<meta name="claude:search" content="A time capsule inbox. Each person gets a personal link; anyone who opens it can write a styled message that lands in that person's inbox, sealed until a date the sender picks. Choose font, text colour, background colour and pattern. Like a letter box for future messages.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#23201c;--mute:#7a736a;--line:#e2dcd2;--acc:#b5532a;--acc2:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171513;--card:#211e1b;--ink:#efe9e0;--mute:#9a9288;--line:#35302a;--acc:#e08a5e;--acc2:#171513}}
+:root[data-theme="dark"]{--bg:#171513;--card:#211e1b;--ink:#efe9e0;--mute:#9a9288;--line:#35302a;--acc:#e08a5e;--acc2:#171513}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif}
+main{max-width:600px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:28px;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 22px;font:14px system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font:600 13px system-ui,sans-serif;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=date],textarea,select{width:100%;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:100px;resize:vertical}
+input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:600 15px system-ui,sans-serif;background:var(--acc);color:var(--acc2);border:0;border-radius:10px;padding:11px 16px;margin-top:14px;width:100%}
+button.ghost{background:none;color:var(--mute);width:auto;padding:4px 0;margin:8px 0 0;font-size:13px}
+button:disabled{opacity:.5}
+h2{font:600 13px system-ui,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:24px 0 10px}
+.cap{border-radius:14px;padding:18px;margin-bottom:14px;border:1px solid var(--line);min-height:100px}
+.meta{font:13px system-ui,sans-serif;opacity:.8;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.body{white-space:pre-wrap;margin-top:12px;font-size:18px;overflow-wrap:anywhere}
+.sealed{margin-top:14px;font:600 15px system-ui,sans-serif;text-align:center;padding:12px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff}
+.note{font:12px system-ui,sans-serif;color:var(--mute);margin-top:18px}
+.empty,.msgline{font:14px system-ui,sans-serif;color:var(--mute)}
+.hide{display:none}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+  <h1>⏳ Time Capsule</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <p class="msgline hide" id="status"></p>
+
+  <!-- Owner: first-time setup -->
+  <section id="setup" class="hide">
+    <div class="card">
+      <label for="myname">Your name</label>
+      <input id="myname" type="text" maxlength="40" placeholder="What should people see?">
+      <button id="mk">Create my link</button>
+    </div>
+  </section>
+
+  <!-- Owner: inbox -->
+  <section id="inbox" class="hide">
+    <div class="card">
+      <label for="mylink">Your link. Share it with anyone.</label>
+      <input id="mylink" type="text" readonly>
+      <button id="copy">Copy link</button>
+    </div>
+    <h2>Your inbox</h2>
+    <div id="list"></div>
+  </section>
+
+  <!-- Visitor: write -->
+  <section id="write" class="hide">
+    <div class="card">
+      <label for="from">Your name (optional)</label>
+      <input id="from" type="text" maxlength="40" placeholder="Anonymous">
+      <label for="ms">Message</label>
+      <textarea id="ms" maxlength="2000" placeholder="Write something for the future…"></textarea>
+      <label for="dt">They can open it on</label>
+      <input id="dt" type="date">
+      <h2>Style</h2>
+      <div class="g2">
+        <div><label for="font">Font</label>
+          <select id="font"><option value="serif">Classic serif</option><option value="sans">Clean sans</option><option value="mono">Typewriter</option><option value="hand">Handwritten</option><option value="display">Bold display</option></select></div>
+        <div><label for="pat">Background pattern</label>
+          <select id="pat"><option value="none">None</option><option value="dots">Dots</option><option value="stripes">Stripes</option><option value="grid">Grid</option><option value="checks">Checks</option></select></div>
+        <div><label for="tc">Text colour</label><input id="tc" type="color" value="#2b2118"></div>
+        <div><label for="bc">Background colour</label><input id="bc" type="color" value="#fff3d6"></div>
+        <div><label for="pc">Pattern colour</label><input id="pc" type="color" value="#f0d9a0"></div>
+      </div>
+      <label>Preview</label>
+      <div id="prev" class="cap"><div class="meta"><span>From you</span><span>Opens soon</span></div><div class="body" id="prevText"></div></div>
+      <button id="send">Seal and send</button>
+    </div>
+    <div class="card hide" id="done">
+      <strong>Sent! 🔒</strong>
+      <p class="msgline">Your capsule is sealed in <span id="who"></span>’s inbox until the date you chose.</p>
+      <button id="again">Write another</button>
+      <button class="ghost" id="own">Get my own link</button>
+    </div>
+  </section>
+
+  <p class="note">Messages are hidden by the app until the open date, but this is not encryption. Don’t put real secrets in here.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://abnbcttcongprskcofar.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_JtLjs7os-aL-JXmsHBX29A_a9ewYJfV";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
+const FONTS = {serif:"Georgia,'Times New Roman',serif",sans:"system-ui,-apple-system,'Segoe UI',sans-serif",mono:"'Courier New',Courier,monospace",hand:"'Bradley Hand','Segoe Print','Comic Sans MS',cursive",display:"Impact,'Arial Black',sans-serif"};
+const PATS = ["none","dots","stripes","grid","checks"];
+const HEX = /^#[0-9a-f]{6}$/i;
+let myId=null, myLink=null, target=null, lastMsgs=[];
+
+function safeStyle(s){s=s||{};return{font:FONTS[s.font]?s.font:"serif",pat:PATS.includes(s.pat)?s.pat:"none",tc:HEX.test(s.tc)?s.tc:"#2b2118",bc:HEX.test(s.bc)?s.bc:"#fff3d6",pc:HEX.test(s.pc)?s.pc:"#f0d9a0"}}
+function applyStyle(el,s){s=safeStyle(s);el.style.color=s.tc;el.style.backgroundColor=s.bc;el.style.fontFamily=FONTS[s.font];const c=s.pc;let img="none",size="auto";if(s.pat==="dots"){img=`radial-gradient(${c} 2px,transparent 2.5px)`;size="16px 16px"}if(s.pat==="stripes"){img=`repeating-linear-gradient(45deg,${c} 0 3px,transparent 3px 12px)`}if(s.pat==="grid"){img=`linear-gradient(${c} 1px,transparent 1px),linear-gradient(90deg,${c} 1px,transparent 1px)`;size="20px 20px"}if(s.pat==="checks"){img=`conic-gradient(${c} 25%,transparent 0 50%,${c} 0 75%,transparent 0)`;size="28px 28px"}el.style.backgroundImage=img;el.style.backgroundSize=size}
+const readStyle=()=>({font:$('font').value,pat:$('pat').value,tc:$('tc').value,bc:$('bc').value,pc:$('pc').value});
+function updatePreview(){applyStyle($('prev'),readStyle());$('prevText').textContent=$('ms').value||'Your message will look like this.'}
+['font','pat','tc','bc','pc','ms'].forEach(i=>{$(i).addEventListener('input',updatePreview);$(i).addEventListener('change',updatePreview)});
+const pd=n=>String(n).padStart(2,'0');
+const localDate=d=>d.getFullYear()+'-'+pd(d.getMonth()+1)+'-'+pd(d.getDate());
+const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+$('dt').min=localDate(tomorrow);$('dt').value=localDate(tomorrow);
+const unlockAt=c=>new Date(c.open_on+'T00:00:00');
+const fmt=s=>new Date(s+'T00:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+function show(name){['setup','inbox','write'].forEach(s=>$(s).classList.toggle('hide',s!==name))}
+function status(t){$('status').textContent=t||'';$('status').classList.toggle('hide',!t)}
+function setSub(t){$('sub').textContent=t}
+function makeSlug(){return 'u-'+crypto.randomUUID().replaceAll('-','').slice(0,24)}
+function publicLink(slug){return location.href.split('#')[0]+'#'+slug}
+
+async function ensureSession(){
+  let {data:{session},error}=await client.auth.getSession();
+  if(error) throw error;
+  if(!session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}
+  myId=session.user.id;
+}
+
+function renderInbox(msgs){
+  const el=$('list');el.textContent='';
+  msgs=msgs.filter(c=>c&&typeof c.open_on==='string'&&typeof c.message==='string').sort((a,b)=>a.open_on.localeCompare(b.open_on));
+  if(!msgs.length){const p=document.createElement('p');p.className='empty';p.textContent='Nothing yet. Share your link to receive capsules.';el.appendChild(p);return}
+  for(const c of msgs){
+    const open=new Date()>=unlockAt(c);const card=document.createElement('div');card.className='cap';applyStyle(card,c.style);
+    const meta=document.createElement('div');meta.className='meta';const a=document.createElement('span');a.textContent='From '+(c.sender_name||'Anonymous');const b=document.createElement('span');b.textContent=(open?'Opened ':'Opens ')+fmt(c.open_on);meta.append(a,b);card.appendChild(meta);
+    if(open){const m=document.createElement('div');m.className='body';m.textContent=c.message;card.appendChild(m);const x=document.createElement('button');x.className='ghost';x.textContent='Delete';x.style.color='inherit';x.style.opacity='.7';x.onclick=async()=>{const {error}=await client.from('capsules').delete().eq('id',c.id);if(error)status('Could not delete this capsule: '+error.message);else await loadInbox()};card.appendChild(x)}
+    else{const days=Math.ceil((unlockAt(c)-new Date())/864e5);const s=document.createElement('div');s.className='sealed';s.textContent='🔒 Sealed · '+(days<=1?'opens tomorrow':'opens in '+days+' days');card.appendChild(s)}
+    el.appendChild(card);
+  }
+}
+async function loadInbox(){
+  const {data,error}=await client.from('capsules').select('id,sender_name,message,open_on,style,created_at').eq('slug',myLink.slug).order('open_on',{ascending:true});
+  if(error){status('Could not load your inbox: '+error.message);return}
+  lastMsgs=data||[];renderInbox(lastMsgs);
+}
+async function startInbox(){
+  show('inbox');setSub('Share your link. Anyone who opens it can leave you a sealed message.');
+  $('mylink').value=publicLink(myLink.slug);await loadInbox();
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('mylink').value);$('copy').textContent='Copied ✓'}catch(e){$('mylink').select();$('copy').textContent='Select the link and copy it'}setTimeout(()=>$('copy').textContent='Copy link',2000)};
+$('mk').onclick=async()=>{
+  const name=$('myname').value.trim();if(!name){$('myname').focus();return}
+  $('mk').disabled=true;
+  const slug=makeSlug();const {data,error}=await client.from('capsule_links').insert({slug,owner_id:myId,display_name:name}).select('slug,owner_id,display_name').single();
+  if(error){status('Could not create your link: '+error.message)}else{myLink=data;await startInbox()}
+  $('mk').disabled=false;
+};
+
+async function startWrite(slug){
+  show('write');updatePreview();setSub('Looking up the link…');
+  const {data,error}=await client.from('capsule_links').select('slug,display_name').eq('slug',slug).maybeSingle();
+  if(error||!data){$('write').classList.add('hide');setSub('This link could not be found.');if(error)status('Could not load this link: '+error.message);return}
+  target=data;setSub('Leave a message for '+target.display_name+'. It stays sealed until the date you choose.');$('who').textContent=target.display_name;
+}
+$('send').onclick=async()=>{
+  const message=$('ms').value.trim(),open_on=$('dt').value;
+  if(!message){$('ms').focus();return}if(!open_on||open_on<$('dt').min){$('dt').focus();return}
+  const b=$('send');b.disabled=true;status('');
+  const {error}=await client.from('capsules').insert({slug:target.slug,sender_name:$('from').value.trim().slice(0,40)||'Anonymous',message,open_on,style:readStyle()});
+  if(error){status('Could not send your capsule: '+error.message)}else{$('ms').value='';updatePreview();$('done').classList.remove('hide');$('done').scrollIntoView({behavior:'smooth'})}
+  b.disabled=false;
+};
+$('again').onclick=()=>{$('done').classList.add('hide');$('ms').focus()};
+$('own').onclick=()=>{location.hash='';route()};
+
+async function route(){
+  status('');const h=location.hash.replace(/^#/,'');
+  if(/^u-[a-f0-9]{24}$/i.test(h)){await startWrite(h);return}
+  setSub('Loading your inbox…');
+  const {data,error}=await client.from('capsule_links').select('slug,owner_id,display_name').eq('owner_id',myId).maybeSingle();
+  if(error){show('setup');status('Could not load your account: '+error.message);return}
+  if(data){myLink=data;await startInbox()}else{show('setup');setSub('Create a personal link. Whoever opens it can write you a capsule.')}
+}
+window.addEventListener('hashchange',route);
+setInterval(()=>{if(!$('inbox').classList.contains('hide'))loadInbox()},20000);
+(async()=>{
+  try{await ensureSession();await route()}
+  catch(e){setSub('');status('Could not connect to Supabase. Check that Anonymous sign-ins are enabled in Authentication, then reload. Details: '+(e.message||e))}
+})();
+</script>
+</body>
+</html>
